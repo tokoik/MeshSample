@@ -4,9 +4,15 @@ using UnityEngine;
 
 public class MeshSample : MonoBehaviour
 {
-    const int slices = 32;
-    const int stacks = 16;
-    const float radius = 3f;
+    const int slices = 100;
+    const int stacks = 30;
+    const float x0 = -5f;
+    const float y0 = -1f;
+    const float width = 10f;
+    const float height = 6f;
+
+    Vector3[] myVertices;
+    Vector3[] myNormals;
 
     // Start is called before the first frame update
     void Start()
@@ -15,49 +21,43 @@ public class MeshSample : MonoBehaviour
         int nVertices = (stacks + 1) * (slices + 1);
 
         // メッシュの頂点の位置の配列
-        Vector3[] myVertices = new Vector3[nVertices];
+        myVertices = new Vector3[nVertices];
 
         // メッシュの頂点の法線の配列
-        Vector3[] myNormals = new Vector3[nVertices];
+        myNormals = new Vector3[nVertices];
+
+        // メッシュのテクスチャ座標
+        Vector2[] myUVs = new Vector2[nVertices];
 
         // 各頂点の位置と法線を求める
         for (int j = 0; j <= stacks; ++j)
         {
-            // 縦方向のパラメータ
-            float v = (float)j / (float)stacks;
-
-            // 各段の緯度 (南極が 0)
-            float latitude = Mathf.PI * v;
+            // 縦方向のパラメータ (0→1)
+            float v = (float)j / stacks;
 
             // 各段の下側の頂点の高さ
-            float y = -radius * Mathf.Cos(latitude);
-
-            // 各段の下段の半径
-            float r = radius * Mathf.Sin(latitude);
+            float y = y0 + height * v;
 
             // 各段の左端の下側の頂点の頂点番号
             int p0 = j * (slices + 1);
 
             for (int i = 0; i <= slices; ++i)
             {
-                // 横方向のパラメータ
-                float u = (float)i / (float)slices;
-
-                // 経度
-                float longitude = 2f * Mathf.PI * u;
+                // 横方向のパラメータ (0→1)
+                float u = (float)i / slices;
 
                 // 左から i 番目の四角形の左下の頂点の x 座標値
-                float x = r * Mathf.Cos(longitude);
-
-                // 左から i 番目の四角形の左下の頂点の z 座標値
-                float z = r * Mathf.Sin(longitude);
+                float x = x0 + width * u;
 
                 // 左から i 番目の四角形の左下の頂点の頂点番号
                 int pi = p0 + i;
 
                 // 左から i 番目の四角形の左下の頂点の位置と法線
-                myVertices[pi] = new Vector3(x, y, z);
-                myNormals[pi] = myVertices[pi].normalized;
+                myVertices[pi].Set(x, y, 0);
+                myNormals[pi] = Vector3.back;
+
+                // 左から i 番目の四角形の左下の頂点のテクスチャ座標
+                myUVs[pi].Set(u, v);
             }
         }
 
@@ -105,6 +105,9 @@ public class MeshSample : MonoBehaviour
         // Mesh のオブジェクトに頂点の法線を設定する 
         myMesh.SetNormals(myNormals);
 
+        // Mesh のオブジェクトに頂点のテクスチャ座標を設定する 
+        myMesh.SetUVs(0, myUVs);
+
         // Mesh のオブジェクトに頂点インデックスを設定する
         myMesh.SetTriangles(myTriangles, 0);
 
@@ -118,6 +121,35 @@ public class MeshSample : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+        // 経過時間を取り出す
+        float t = Time.time;
+
+        // 経過時間にもとづいて変形速度を決定する
+        float s = t * 20f;
+
+        // 変更後の頂点位置の格納先
+        Vector3[] vertices = new Vector3[myVertices.Length];
+
+        // すべての頂点について
+        for (int i = 0; i < myVertices.Length; ++i)
+        {
+            // 経過時間にもとづいて変形率を決定する
+            //float r = Mathf.Sin(s);
+            //float r = Mathf.Sin(s + myVertices[i].x);
+            //float r = Mathf.Sin(s + myVertices[i].magnitude);
+            float r = Mathf.Sin(s + myVertices[i].magnitude * 2f);
+
+            // 元の図形の各頂点の位置を法線方向に移動する
+            vertices[i] = myVertices[i] + myNormals[i] * r;
+        }
+
+        // MeshFilter から Mesh のオブジェクトを取り出す
+        Mesh myMesh = GetComponent<MeshFilter>().mesh;
+
+        // Mesh の頂点のデータを挿げ替える
+        myMesh.SetVertices(vertices);
+
+        // 法線ベクトルを再計算する
+        myMesh.RecalculateNormals();
     }
 }

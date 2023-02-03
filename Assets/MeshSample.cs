@@ -13,6 +13,7 @@ public class MeshSample : MonoBehaviour
 
     Vector3[] myVertices;
     Vector3[] myNormals;
+    Vector2[] myUVs;
 
     // Start is called before the first frame update
     void Start()
@@ -27,7 +28,7 @@ public class MeshSample : MonoBehaviour
         myNormals = new Vector3[nVertices];
 
         // メッシュのテクスチャ座標
-        Vector2[] myUVs = new Vector2[nVertices];
+        myUVs = new Vector2[nVertices];
 
         // 各頂点の位置と法線を求める
         for (int j = 0; j <= stacks; ++j)
@@ -36,7 +37,7 @@ public class MeshSample : MonoBehaviour
             float v = (float)j / stacks;
 
             // 各段の下側の頂点の高さ
-            float y = y0 + height * v;
+            float yj = y0 + height * v;
 
             // 各段の左端の下側の頂点の頂点番号
             int p0 = j * (slices + 1);
@@ -47,13 +48,13 @@ public class MeshSample : MonoBehaviour
                 float u = (float)i / slices;
 
                 // 左から i 番目の四角形の左下の頂点の x 座標値
-                float x = x0 + width * u;
+                float xi = x0 + width * u;
 
                 // 左から i 番目の四角形の左下の頂点の頂点番号
                 int pi = p0 + i;
 
                 // 左から i 番目の四角形の左下の頂点の位置と法線
-                myVertices[pi].Set(x, y, 0);
+                myVertices[pi].Set(xi, yj, 0);
                 myNormals[pi] = Vector3.back;
 
                 // 左から i 番目の四角形の左下の頂点のテクスチャ座標
@@ -130,6 +131,12 @@ public class MeshSample : MonoBehaviour
         // 変更後の頂点位置の格納先
         Vector3[] vertices = new Vector3[myVertices.Length];
 
+        // 変更後のテクスチャ座標の格納先
+        Vector2[] uvs = new Vector2[myVertices.Length];
+
+        // 回転の中心
+        Vector2 c = new Vector2(0.5f, 0.5f);
+
         // すべての頂点について
         for (int i = 0; i < myVertices.Length; ++i)
         {
@@ -141,6 +148,15 @@ public class MeshSample : MonoBehaviour
 
             // 元の図形の各頂点の位置を法線方向に移動する
             vertices[i] = myVertices[i] + myNormals[i] * r;
+
+            // テクスチャ座標を取り出して回転の中心の位置を原点にする
+            Vector2 uv = myUVs[i] - c;
+
+            // テクスチャ座標を回転する
+            uvs[i] = Quaternion.Euler(0, 0, t * Mathf.Rad2Deg) * uv;
+
+            // 回転の中心の位置を元に戻す
+            uvs[i] += c;
         }
 
         // MeshFilter から Mesh のオブジェクトを取り出す
@@ -148,6 +164,9 @@ public class MeshSample : MonoBehaviour
 
         // Mesh の頂点のデータを挿げ替える
         myMesh.SetVertices(vertices);
+
+        // Mesh のテクスチャ座標を挿げ替える
+        myMesh.SetUVs(0, uvs);
 
         // 法線ベクトルを再計算する
         myMesh.RecalculateNormals();
